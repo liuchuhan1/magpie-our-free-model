@@ -1653,8 +1653,8 @@
     {
       "path": "packages/standalone/service.mjs",
       "originalSha256": "b068f800ac590b9a65dbaeb8eebd67c5cced74321ec936f2cad7444f4ba0999c",
-      "sha256": "d5aa67cf43ec1374c19b01e10708a1306bd560b0d6cdaf297bb674469a86858c",
-      "reason": "Accept an original EAC credential function and safe setup diagnostics; preserve server authorization and login flow. Select verified unchanged upstream channel business in the Worker. Do not persist a transient fallback port as the configured standalonePort."
+      "sha256": "bb9c4249935117fa2aec6e043a59c4147d76b6adf2565072d603003a2a086bd7",
+      "reason": "Accept an original EAC credential function and safe setup diagnostics; preserve server authorization and login flow. Select verified unchanged upstream channel business in the Worker. Do not persist a transient fallback port as the configured standalonePort. Route text tests for public channel IDs through the account channel bridge."
     },
     {
       "path": "packages/standalone/eac.mjs",
@@ -1665,8 +1665,8 @@
     {
       "path": "packages/standalone/web/_ofm-shared-client-w0covk85.js",
       "originalSha256": "8e1ebb5745d8cd59c51a789335418bb78a5f4ad0068ce698a1fcdf4f130dd6e1",
-      "sha256": "ef863729154f6f35343755a8c4dc4a2d1c21c8c7224923501b83289441d34660",
-      "reason": "Display safe EAC installation diagnostics."
+      "sha256": "9e6968d7fae6ae04a4c409d51fff031a8855f514c76a0dae8cabe759016c153a",
+      "reason": "Display safe EAC installation diagnostics. Display safe EAC binding diagnostics and the state of the optional standalone workbench."
     },
     {
       "path": "packages/standalone/channels/runtime.mjs",
@@ -1683,8 +1683,8 @@
     {
       "path": "packages/standalone/management.mjs",
       "originalSha256": "12d03e643a28dc421ebe509adb1bb8148cbeb8620b9ac0ba9e7de2367ebe09f8",
-      "sha256": "341cfde7dd4702ace6f4f616e75722142ea84f1d4c287c4908c4bade53ae3ca3",
-      "reason": "Expose managedModels in the management summary so a second Magpie host publishes identical capability rows."
+      "sha256": "84e265148c7337796eeeb8bb85f5138a2fe77e76974449cf0483247716670277",
+      "reason": "Expose managedModels in the management summary so a second Magpie host publishes identical capability rows. Report disabled native middleware as a status while preserving management authentication."
     },
     {
       "path": "src/catalog.js",
@@ -1695,8 +1695,8 @@
     {
       "path": "src/core/runtime.js",
       "originalSha256": "57a6a8f423b0fcdd2d92c672680125f9c140dff6d67df54c365f6c67c1981edb",
-      "sha256": "8bbc6557b7af7b003846be45746721b931ac19c4f68f1084ac826c5c187459d4",
-      "reason": "Carry the listing prices through refresh and persist the priced-at-zero/priced-above-zero id sets so admission survives a restart."
+      "sha256": "edb424853313ddede8709007441579651ea0e1260a2f2e0b96dd6435a0db8345",
+      "reason": "Carry the listing prices through refresh and persist the priced-at-zero/priced-above-zero id sets so admission survives a restart. Resolve account channel tests by public ID and store results under the ID shown in the console."
     },
     {
       "path": "src/subscriptions.js",

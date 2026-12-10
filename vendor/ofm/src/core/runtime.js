@@ -565,10 +565,10 @@ export function createModelRuntime({
   }
 
   const latestTests = new Map()
-  async function testModel(id, effort = DEFAULT_LEVEL, { signal } = {}) {
+  async function testModel(id, effort = DEFAULT_LEVEL, { signal, accountChannel = false } = {}) {
     if (disposed) throw new UpstreamError('Model runtime stopped', CODE.aborted)
     if (settings.get().enabled === false) throw new UpstreamError('Inference is paused', CODE.client)
-    const entry = catalog.find(candidate => candidate.id === id)
+    const entry = catalog.find(candidate => accountChannel ? candidate.accountModelId === id : candidate.id === id)
     if (!entry) throw new UpstreamError('Unknown model "' + id + '"', CODE.client, { status: 404 })
     const token = {}
     latestTests.set(id, token)
@@ -592,7 +592,7 @@ export function createModelRuntime({
       if (linkedSignal.aborted || disposed) throw new UpstreamError('Text test cancelled', CODE.aborted)
       if (generation !== egressGeneration) throw new UpstreamError('Network egress changed during the text test; please test again', CODE.aborted)
       const persisted = persist({ state: STATE.available, source: 'manual', at: Date.now(), ttftMs: measured.ttftMs, latencyMs: measured.totalMs })
-      return { model: entry.id, effort: selectedEffort, ok: true, ...measured, persisted }
+      return { model: id, effort: selectedEffort, ok: true, ...measured, persisted }
     } catch (error) {
       // Cancellation is a user action, not a fresh availability verdict. Other failures
       // remain unknown instead of silently banning a paid/region-gated route.

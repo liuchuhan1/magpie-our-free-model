@@ -451,6 +451,9 @@ export async function startStandalone({
       get catalog() { return core.catalog },
       state: completeState,
       publicModelRows: publicRows,
+      testModel(id, effort, options) {
+        return core.testModel(id, effort, { ...options, accountChannel: channels.handles(id) })
+      },
       complete: (request, onChunk) => channels.handles(request.model) ? channels.complete(request, onChunk) : core.complete(request, onChunk),
       async refreshCatalog(options) {
         if (stopped) return

@@ -466,6 +466,9 @@ export function createManagement({ stores, runtime, channels, eac, subscriptions
       throw fail(403, msg(req, '此管理操作需要已登录的本地管理会话', 'This management operation requires a signed-in local management session'))
     }
     if (pathname.startsWith(`${PREFIX}/native/`)) {
+      if (!nativeCandidate && method === 'GET' && pathname === `${PREFIX}/native/status`) {
+        return json(res, 200, { packagesManager: { enabled: false, packages: [] } })
+      }
       return serveCandidateRpc(nativeCandidate, req, res, pathname.slice(`${PREFIX}/native/`.length))
     }
     // ── the plugin center (behind the same session fence) ────────────────────

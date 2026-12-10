@@ -1,7 +1,4 @@
-// Magpie host integration patches for standalone service.mjs & management.mjs:
-// 1. Do not persist a transient fallback port as the configured standalonePort.
-// 2. Expose `managedModels` in `/api/management/summary` so a second attached
-//    Magpie host discovers identical model metadata without reconstructing rows.
+// Reproducible standalone service and console adaptations for Magpie.
 
 function replaceExact(source, before, after, label) {
   const count = source.split(before).length - 1;
@@ -25,6 +22,49 @@ export function patchPortPersistence(source) {
       settings.flush()
     }`;
   return replaceExact(source, before, after, 'standalonePort persistence');
+}
+
+// Standalone exposes public channel IDs while the routing core keeps scoped rows.
+export function patchChannelTestDispatch(source) {
+  return replaceExact(source, '      publicModelRows: publicRows,', `      publicModelRows: publicRows,
+      testModel(id, effort, options) {
+        return core.testModel(id, effort, { ...options, accountChannel: channels.handles(id) })
+      },`, 'channel model test dispatch');
+}
+
+export function patchChannelTestLookup(source) {
+  source = replaceExact(source, 'async function testModel(id, effort = DEFAULT_LEVEL, { signal } = {})',
+    'async function testModel(id, effort = DEFAULT_LEVEL, { signal, accountChannel = false } = {})', 'model test options');
+  source = replaceExact(source, '    const entry = catalog.find(candidate => candidate.id === id)',
+    '    const entry = catalog.find(candidate => accountChannel ? candidate.accountModelId === id : candidate.id === id)',
+    'model test catalog lookup');
+  return replaceExact(source, 'return { model: entry.id, effort: selectedEffort, ok: true, ...measured, persisted }',
+    'return { model: id, effort: selectedEffort, ok: true, ...measured, persisted }', 'model test result identity');
+}
+
+export function patchDisabledMiddlewareStatus(source) {
+  return replaceExact(source, '      return serveCandidateRpc(nativeCandidate, req, res, pathname.slice(`${PREFIX}/native/`.length))',
+    `      if (!nativeCandidate && method === 'GET' && pathname === \`\${PREFIX}/native/status\`) {
+        return json(res, 200, { packagesManager: { enabled: false, packages: [] } })
+      }
+      return serveCandidateRpc(nativeCandidate, req, res, pathname.slice(\`\${PREFIX}/native/\`.length))`, 'native status route');
+}
+
+export function patchWorkbenchStatusUi(source) {
+  for (const [heading, notInstalled] of [
+    ['工作台尚不可运行', '尚未安装独立工作台'],
+    ['Workbench is not ready to run', 'Standalone workbench is not installed'],
+    ['Рабочая область не готова к запуску', 'Отдельная рабочая область не установлена'],
+  ]) {
+    const before = `"engine.notReady":${JSON.stringify(heading)}`;
+    source = replaceExact(source, before, `${before},"engine.notInstalled":${JSON.stringify(notInstalled)}`, 'workbench translation');
+  }
+  source = replaceExact(source,
+    'o("engine.notReady")),O?.state?e("code",null,O.state):null)',
+    'o(T?.reason==="MAGPIE_NOT_INSTALLED"?"engine.notInstalled":"engine.notReady")),O?.state&&T?.reason!=="MAGPIE_NOT_INSTALLED"?e("code",null,O.state):null)', 'optional workbench heading');
+  return replaceExact(source,
+    'T?.reason?e("p",{className:"ofm_note ofm_optionalreason"},e("code",null,T.reason)):null',
+    'T?.reason&&!["MAGPIE_NOT_INSTALLED","MAGPIE_LAUNCHER_MISSING","MAGPIE_SIGNATURE_TRUST_MISSING"].includes(T.reason)?e("p",{className:"ofm_note ofm_optionalreason"},e("code",null,T.reason)):null', 'optional workbench message');
 }
 
 export function patchManagedSummary(source) {

@@ -122,6 +122,27 @@ test('untrusted local module errors cannot leak into console diagnostics', async
   assert.equal(loaded.credentialOf(), null);
 });
 
+test('EAC opens GitHub sign-in only after the gateway confirms S256 binding', async t => {
+  const f = await fixture(t);
+  const loaded = await loadEacSource({ dataDir: f.dataDir }, f.dependencies);
+  let confirmsBinding = false;
+  let opened = 0;
+  const eac = createStandaloneEac({ dataDir: f.dataDir, credentialOf: loaded.credentialOf,
+    openExternal: async () => { opened++; return true; },
+    async fetch(url, options) {
+      assert.match(new URL(url).searchParams.get('link'), /^s256\.[A-Za-z0-9_-]+$/);
+      assert.match(options.headers['x-ofm-login-challenge'], /^[A-Za-z0-9_-]{43}$/);
+      return new Response(null, { status: 302, headers: confirmsBinding ? { 'x-ofm-login-binding': 's256' } : {} });
+    } });
+  t.after(() => eac.dispose());
+  assert.deepEqual(await eac.start(), { error: 'binding-unavailable' });
+  assert.equal(opened, 0);
+  confirmsBinding = true;
+  assert.equal((await eac.start()).opened, true);
+  assert.equal(opened, 1);
+  assert.equal(eac.credential(), null);
+});
+
 test('installed source does not authorize a user or fetch EAC models before login', async t => {
   const f = await fixture(t);
   const loaded = await loadEacSource({ dataDir: f.dataDir }, f.dependencies);

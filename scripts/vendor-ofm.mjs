@@ -9,7 +9,8 @@ import { patchChannelSource } from './ofm-channel-source-patch.mjs';
 import { patchEacDiagnostics, patchEacSetupUi } from './ofm-eac-setup-patch.mjs';
 import { applyQoderMiniMaxM4Patch } from '../src/qoder-minimax-m4-patch.mjs';
 import { patchFreeLaneCatalog, patchFreeLaneRuntime } from './ofm-free-price-patch.mjs';
-import { patchPortPersistence, patchManagedSummary } from './ofm-managed-host-patch.mjs';
+import { patchPortPersistence, patchManagedSummary, patchChannelTestDispatch, patchChannelTestLookup,
+  patchDisabledMiddlewareStatus, patchWorkbenchStatusUi } from './ofm-managed-host-patch.mjs';
 
 const pin = '5dbc301dfbb0fbee3606f14e5aa5532dceafa6c7';
 const root = path.resolve(process.argv[2] || '');
@@ -61,11 +62,16 @@ for (const [file, patch, reason] of [
   ['packages/standalone/eac.mjs', patchEacDiagnostics, 'Expose safe EAC installation diagnostics.'],
   ['packages/standalone/channels/business.mjs', source => applyQoderMiniMaxM4Patch(source),
     'Add MiniMax-M4 (mmodel_latest) to Qoder Global and Qoder China fallback catalogs.'],
-  ...eacUiFiles.map(row => [row.path, patchEacSetupUi, 'Display safe EAC installation diagnostics.']),
+  ...eacUiFiles.map(row => [row.path, patchEacSetupUi, 'Display safe EAC installation and binding diagnostics.']),
+  ...eacUiFiles.filter(row => row.path.includes('/_ofm-shared-client-')).map(row =>
+    [row.path, patchWorkbenchStatusUi, 'Display a localized state when the optional standalone workbench is not installed.']),
   ...['packages/standalone/service.mjs', 'packages/standalone/channels/runtime.mjs', 'packages/standalone/channels/worker.mjs']
     .map(file => [file, source => patchChannelSource(file, source), 'Select verified unchanged upstream channel business in the Worker.']),
   ['packages/standalone/service.mjs', patchPortPersistence, 'Do not persist a transient fallback port as the configured standalonePort.'],
   ['packages/standalone/management.mjs', patchManagedSummary, 'Expose managedModels in the management summary so a second Magpie host publishes identical capability rows.'],
+  ['packages/standalone/management.mjs', patchDisabledMiddlewareStatus, 'Report disabled native middleware as a status while preserving management authentication.'],
+  ['packages/standalone/service.mjs', patchChannelTestDispatch, 'Route text tests for public channel IDs through the account channel bridge.'],
+  ['src/core/runtime.js', patchChannelTestLookup, 'Resolve account channel tests by public ID and store results under the ID shown in the console.'],
   ['src/catalog.js', patchFreeLaneCatalog, 'Admit free-lane rows on the gateway zero-price record instead of the id suffix; keep charged ids out until a zero-price refresh readmits them.'],
   ['src/core/runtime.js', patchFreeLaneRuntime, 'Carry the listing prices through refresh and persist the priced-at-zero/priced-above-zero id sets so admission survives a restart.'],
 ]) {

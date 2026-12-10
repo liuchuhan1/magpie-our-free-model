@@ -11,15 +11,20 @@ import { attachLiveService } from './live-service.mjs';
 const instances = new Map();
 const runner = fileURLToPath(new URL('./managed-runner.mjs', import.meta.url));
 const LOCK_PRODUCT = 'our-free-model-standalone';
-const environment = () => {
-  const env = { ...process.env };
+export function managedEnvironment(source = process.env, executable = process.execPath, isBun = Boolean(process.versions.bun)) {
+  const env = { ...source };
   // Never inject another runtime's loaders or reuse DSH's configuration.
   delete env.NODE_OPTIONS;
   delete env.NODE_PATH;
   delete env.DSH_HOME;
   delete env.OFM_HOME;
+  // Magpie runs the plugin in its own native Bun. The Node service cannot
+  // discover that executable on PATH because Magpie manages it in its cache.
+  if (!env.OUR_FREE_MODEL_BUN && isBun && /^(?:magpie-)?bun(?:\.exe)?$/i.test(path.basename(executable))) {
+    env.OUR_FREE_MODEL_BUN = executable;
+  }
   return env;
-};
+}
 
 /** Is another process still holding the standalone service's lock? */
 function liveLockOwner(dataDir) {
@@ -100,8 +105,9 @@ export function getManagedRuntime(input = {}, options = {}) {
           if (liveLockOwner(dataDir) !== undefined) {
             return attachOrBusy(dataDir);
           }
-          const resolvedNode = await resolveNodeRuntime(options, dataDir, environment());
-          const processHandle = spawn(resolvedNode, [runner], { env: environment(), stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true });
+          const env = managedEnvironment();
+          const resolvedNode = await resolveNodeRuntime(options, dataDir, env);
+          const processHandle = spawn(resolvedNode, [runner], { env, stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true });
           child = processHandle;
           processHandle.stdin.on('error', () => {});
           const exit = new Promise(resolve => processHandle.once('exit', resolve));

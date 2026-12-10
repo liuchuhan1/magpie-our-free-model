@@ -122,25 +122,50 @@ test('untrusted local module errors cannot leak into console diagnostics', async
   assert.equal(loaded.credentialOf(), null);
 });
 
-test('EAC opens GitHub sign-in only after the gateway confirms S256 binding', async t => {
+test('EAC uses 0.9.9 plain-link GitHub sign-in handshake without requiring S256 binding', async t => {
   const f = await fixture(t);
   const loaded = await loadEacSource({ dataDir: f.dataDir }, f.dependencies);
-  let confirmsBinding = false;
+  let startStatus = 502;
+  let openedUrl = '';
   let opened = 0;
+  let ackToken = '';
   const eac = createStandaloneEac({ dataDir: f.dataDir, credentialOf: loaded.credentialOf,
-    openExternal: async () => { opened++; return true; },
-    async fetch(url, options) {
-      assert.match(new URL(url).searchParams.get('link'), /^s256\.[A-Za-z0-9_-]+$/);
-      assert.match(options.headers['x-ofm-login-challenge'], /^[A-Za-z0-9_-]{43}$/);
-      return new Response(null, { status: 302, headers: confirmsBinding ? { 'x-ofm-login-binding': 's256' } : {} });
+    openExternal: async url => { opened++; openedUrl = url; return true; },
+    async fetch(url, options = {}) {
+      const parsed = new URL(url);
+      if (parsed.pathname === '/eac/auth/github/start') {
+        assert.match(parsed.searchParams.get('link'), /^[A-Za-z0-9_-]{32}$/);
+        assert.doesNotMatch(parsed.searchParams.get('link'), /^s256[_.]/);
+        assert.equal(options.redirect, 'manual');
+        assert.equal(options.headers?.['x-ofm-login-challenge'], undefined);
+        return new Response(null, { status: startStatus });
+      }
+      if (parsed.pathname === '/eac/auth/poll') {
+        assert.equal(parsed.searchParams.get('retain'), '1');
+        assert.equal(options.headers?.['x-ofm-login-verifier'], undefined);
+        return new Response(JSON.stringify({ status: 'ok', token: 'eac-user-token-fixture', login: 'octocat', avatar: '', ackRequired: true }));
+      }
+      if (parsed.pathname === '/eac/auth/ack') {
+        assert.equal(options.method, 'POST');
+        assert.equal(options.headers?.['x-ofm-login-verifier'], undefined);
+        ackToken = options.headers?.['x-ofm-user'] ?? '';
+        return new Response(JSON.stringify({ ok: true }));
+      }
+      throw new Error(`Unexpected URL: ${url}`);
     } });
   t.after(() => eac.dispose());
-  assert.deepEqual(await eac.start(), { error: 'binding-unavailable' });
+  assert.deepEqual(await eac.start(), { error: 'gateway-http-502' });
   assert.equal(opened, 0);
-  confirmsBinding = true;
-  assert.equal((await eac.start()).opened, true);
+  startStatus = 302;
+  const started = await eac.start();
+  assert.equal(started.opened, true);
+  assert.match(started.link, /^[A-Za-z0-9_-]{32}$/);
   assert.equal(opened, 1);
+  assert.equal(openedUrl, `http://fixture.invalid/eac/auth/github/start?link=${started.link}`);
   assert.equal(eac.credential(), null);
+  assert.deepEqual(await eac.poll(started.link), { status: 'ok', login: 'octocat' });
+  assert.equal(ackToken, 'eac-user-token-fixture');
+  assert.equal(eac.credential()?.userToken, 'eac-user-token-fixture');
 });
 
 test('installed source does not authorize a user or fetch EAC models before login', async t => {

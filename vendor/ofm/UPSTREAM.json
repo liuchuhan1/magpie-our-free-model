@@ -1703,6 +1703,12 @@
       "originalSha256": "03e90b2b30e31cef8662b8b19cfaadd8987da1ccbe3541d4e8b2de8e3a2fa3f8",
       "sha256": "5f66c537c93d931ea92147f1f1bf57099d083d4e2e3fb7352a51389711230fea",
       "reason": "Omit embedded Gemini CLI OAuth client defaults from the subscription sidecar."
+    },
+    {
+      "path": "src/eac-login.js",
+      "originalSha256": "665a2974dc60cd7dc7191e607acb6714d9565bf9bcce54f485eb78af49116320",
+      "sha256": "f16b6c8936f80005152eefa4de4be8e3317bbe52bd0ba5d10d437978db042e5d",
+      "reason": "Restore 0.9.9 plain-link EAC login handshake compatible with gateways without S256 login binding."
     }
   ]
 }

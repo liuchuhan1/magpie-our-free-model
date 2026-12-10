@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { removeEmbeddedOAuthDefaults, externalizeEacCredentials, removeSubscriptionOAuthDefaults } from './ofm-google-config-patch.mjs';
 import { patchChannelSource } from './ofm-channel-source-patch.mjs';
-import { patchEacDiagnostics, patchEacSetupUi } from './ofm-eac-setup-patch.mjs';
+import { patchEacDiagnostics, patchEacSetupUi, patchEacLegacyLogin } from './ofm-eac-setup-patch.mjs';
 import { applyQoderMiniMaxM4Patch } from '../src/qoder-minimax-m4-patch.mjs';
 import { patchFreeLaneCatalog, patchFreeLaneRuntime } from './ofm-free-price-patch.mjs';
 import { patchPortPersistence, patchManagedSummary, patchChannelTestDispatch, patchChannelTestLookup,
@@ -60,6 +60,7 @@ const eacUiFiles = manifest.filter(row =>
 if (!eacUiFiles.length) throw new Error('Upstream EAC UI bundle missing');
 for (const [file, patch, reason] of [
   ['packages/standalone/eac.mjs', patchEacDiagnostics, 'Expose safe EAC installation diagnostics.'],
+  ['src/eac-login.js', patchEacLegacyLogin, 'Restore 0.9.9 plain-link EAC login handshake compatible with gateways without S256 login binding.'],
   ['packages/standalone/channels/business.mjs', source => applyQoderMiniMaxM4Patch(source),
     'Add MiniMax-M4 (mmodel_latest) to Qoder Global and Qoder China fallback catalogs.'],
   ...eacUiFiles.map(row => [row.path, patchEacSetupUi, 'Display safe EAC installation and binding diagnostics.']),

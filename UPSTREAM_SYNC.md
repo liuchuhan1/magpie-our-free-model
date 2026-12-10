@@ -4,6 +4,19 @@ Target repository: `mu-zi-lee/magpie-our-free-model`, branch `main`.
 Source: `Ebony-Vinyl/dsh-our-free-model`.
 The source snapshot, not this document, is authoritative: `vendor/ofm/UPSTREAM.json`.
 
+## 0.10.2 - 2026-12-11
+
+Restored `0.9.9` plain-link EAC login handshake compatibility on top of upstream `3.0.1` (`5dbc301dfbb0fbee3606f14e5aa5532dceafa6c7`):
+
+- Added `patchEacLegacyLogin` in `scripts/ofm-eac-setup-patch.mjs`, registered it in `scripts/vendor-ofm.mjs`, applied it to `vendor/ofm/src/eac-login.js`, and recorded the adaptation SHA-256 in `vendor/ofm/UPSTREAM.json`.
+- `createEacLoginLink()` mints the `0.9.9` 32-character `base64url` link (without the `s256_` prefix), and `prepare(link)` registers the link via `/auth/github/start?link=...` with `redirect: 'manual'` expecting HTTP `302` without requiring `x-ofm-login-binding: s256`, resolving `binding-unavailable` on gateways that have not yet deployed S256 login binding while retaining `3.0.1`'s pinned gateway CA, `http://` browser first hop, and bounded ACK retries.
+- Updated `tests/eac-source.test.mjs` to cover `start`, `poll`, `ack`, and non-302 error handling with the restored plain-link handshake.
+
+## 0.10.1 - 2026-12-10
+
+- Passed Magpie's bundled Bun executable path (`OUR_FREE_MODEL_BUN`) into the managed Node service environment.
+- Fixed console text tests for channel public model IDs (`qodercn/MiniMax-M4`, `cline/...`), disabled native middleware status handling, and optional standalone workbench status display.
+
 ## 0.10.0 - 2026-12-10
 
 Synced from upstream `2.2.0` (`9e6121802ab5b87e379a07141e94e36482809147`) to

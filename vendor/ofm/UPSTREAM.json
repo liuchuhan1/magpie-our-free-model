@@ -1707,8 +1707,8 @@
     {
       "path": "src/eac-login.js",
       "originalSha256": "665a2974dc60cd7dc7191e607acb6714d9565bf9bcce54f485eb78af49116320",
-      "sha256": "f16b6c8936f80005152eefa4de4be8e3317bbe52bd0ba5d10d437978db042e5d",
-      "reason": "Restore 0.9.9 plain-link EAC login handshake compatible with gateways without S256 login binding."
+      "sha256": "ef7ce5e93a305a6b1638ef2851073a4f31280ed5d5408c436cabd5c44a0985ee",
+      "reason": "Restore 0.9.9 plain-link EAC login handshake compatible with gateways without S256 login binding and keep HTTPS for non-IP gateway domains."
     }
   ]
 }

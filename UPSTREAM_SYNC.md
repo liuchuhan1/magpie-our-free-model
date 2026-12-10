@@ -4,6 +4,14 @@ Target repository: `mu-zi-lee/magpie-our-free-model`, branch `main`.
 Source: `Ebony-Vinyl/dsh-our-free-model`.
 The source snapshot, not this document, is authoritative: `vendor/ofm/UPSTREAM.json`.
 
+## 0.10.3 - 2026-12-11
+
+Pinned EAC source back to the working `0.9.9` gateway (`9e6121802ab5b87e379a07141e94e36482809147`, `https://ourfreemodel.beichenapi.com/eac/v1`) because the `3.0.1` IP gateway (`202.189.51.40/eac`) currently fails GitHub OAuth callbacks with HTTP 502:
+
+- Updated `src/eac-source.mjs` (`EAC_COMMIT` and `EAC_FILES`) to `9e6121802ab5b87e379a07141e94e36482809147`.
+- Updated `patchEacLegacyLogin` in `scripts/ofm-eac-setup-patch.mjs`, reapplied it to `vendor/ofm/src/eac-login.js`, and refreshed `vendor/ofm/UPSTREAM.json` so `eacLoginStartUrl(..., { browser: true })` only downgrades IP-literal gateways to `http://` while keeping public HTTPS domains on `https://`.
+- Updated `tests/managed.test.mjs` and `tests/eac-source.test.mjs` to validate the `0.9.9` EAC pin and HTTPS browser start URL for non-IP domains.
+
 ## 0.10.2 - 2026-12-11
 
 Restored `0.9.9` plain-link EAC login handshake compatibility on top of upstream `3.0.1` (`5dbc301dfbb0fbee3606f14e5aa5532dceafa6c7`):

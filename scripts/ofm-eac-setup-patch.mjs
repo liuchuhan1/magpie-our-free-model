@@ -33,6 +33,10 @@ export function patchEacLegacyLogin(source) {
       `export function createEacLoginLink() {\n  return crypto.randomBytes(24).toString('base64url')\n}`,
     ],
     [
+      `export function eacLoginStartUrl(credential, link, { browser = false } = {}) {\n  const root = eacGatewayRoot(credential)\n  // The system browser lacks the gateway's private CA. Only its first hop uses HTTP.\n  return \`\${browser ? root.replace(/^https:/, 'http:') : root}/auth/github/start?link=\${encodeURIComponent(gatewayLink(link))}\`\n}`,
+      `export function eacLoginStartUrl(credential, link, { browser = false } = {}) {\n  const root = eacGatewayRoot(credential)\n  // Only IP-literal gateways use a private CA requiring an HTTP first hop; public HTTPS domains stay HTTPS.\n  const browserRoot = browser && /^https:\\/\\/\\d+(?:\\.\\d+){3}(?::\\d+)?(?:\\/|$)/.test(root) ? root.replace(/^https:/, 'http:') : root\n  return \`\${browserRoot}/auth/github/start?link=\${encodeURIComponent(gatewayLink(link))}\`\n}`,
+    ],
+    [
       `    async prepare(link) {
       if (typeof link !== 'string' || !BOUND_LINK.test(link)) return { error: 'bad-link' }
       if (sessionFor(link).cancelled) return { error: 'cancelled' }

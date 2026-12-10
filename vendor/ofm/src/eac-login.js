@@ -22,8 +22,9 @@ export function eacGatewayRoot(credential) {
 
 export function eacLoginStartUrl(credential, link, { browser = false } = {}) {
   const root = eacGatewayRoot(credential)
-  // The system browser lacks the gateway's private CA. Only its first hop uses HTTP.
-  return `${browser ? root.replace(/^https:/, 'http:') : root}/auth/github/start?link=${encodeURIComponent(gatewayLink(link))}`
+  // Only IP-literal gateways use a private CA requiring an HTTP first hop; public HTTPS domains stay HTTPS.
+  const browserRoot = browser && /^https:\/\/\d+(?:\.\d+){3}(?::\d+)?(?:\/|$)/.test(root) ? root.replace(/^https:/, 'http:') : root
+  return `${browserRoot}/auth/github/start?link=${encodeURIComponent(gatewayLink(link))}`
 }
 
 /**

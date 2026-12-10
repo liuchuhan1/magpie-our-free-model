@@ -161,7 +161,7 @@ test('EAC uses 0.9.9 plain-link GitHub sign-in handshake without requiring S256 
   assert.equal(started.opened, true);
   assert.match(started.link, /^[A-Za-z0-9_-]{32}$/);
   assert.equal(opened, 1);
-  assert.equal(openedUrl, `http://fixture.invalid/eac/auth/github/start?link=${started.link}`);
+  assert.equal(openedUrl, `https://fixture.invalid/eac/auth/github/start?link=${started.link}`);
   assert.equal(eac.credential(), null);
   assert.deepEqual(await eac.poll(started.link), { status: 'ok', login: 'octocat' });
   assert.equal(ackToken, 'eac-user-token-fixture');

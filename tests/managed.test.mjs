@@ -26,8 +26,13 @@ test('upstream runtime hashes match the declared snapshot and Google configurati
   const dir = path.join(root, 'vendor/ofm');
   const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'UPSTREAM.json')));
   assert.equal(manifest.commit, CHANNEL_COMMIT);
-  assert.equal(manifest.commit, EAC_COMMIT);
-  for (const file of [...CHANNEL_FILES, ...EAC_FILES].filter(file => !manifest.omitted.includes(file.path))) {
+  // EAC stays pinned to the working 0.9.9 gateway (ourfreemodel.beichenapi.com/eac).
+  assert.equal(EAC_COMMIT, '9e6121802ab5b87e379a07141e94e36482809147');
+  for (const file of EAC_FILES) {
+    assert.match(file.sha256, /^[0-9a-f]{64}$/, file.path);
+    assert.ok(file.bytes > 0, file.path);
+  }
+  for (const file of CHANNEL_FILES.filter(file => !manifest.omitted.includes(file.path))) {
     const original = manifest.files.find(row => row.path === file.path);
     assert.equal(file.sha256, original?.sha256, file.path);
     if (file.bytes !== undefined) assert.equal(file.bytes, original?.bytes, file.path);

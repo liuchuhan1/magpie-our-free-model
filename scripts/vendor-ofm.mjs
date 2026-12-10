@@ -9,10 +9,10 @@ import { patchChannelSource } from './ofm-channel-source-patch.mjs';
 import { patchEacDiagnostics, patchEacSetupUi } from './ofm-eac-setup-patch.mjs';
 import { applyQoderMiniMaxM4Patch } from '../src/qoder-minimax-m4-patch.mjs';
 import { patchFreeLaneCatalog, patchFreeLaneRuntime } from './ofm-free-price-patch.mjs';
-import { patchPortPersistence, patchManagedSummary, patchChannelTestDispatch, patchChannelTestLookup,
+import { patchPortPersistence, patchManagedSummary, patchChannelTestCompatibility,
   patchDisabledMiddlewareStatus, patchWorkbenchStatusUi } from './ofm-managed-host-patch.mjs';
 
-const pin = '5dbc301dfbb0fbee3606f14e5aa5532dceafa6c7';
+const pin = '0c3cde021e0cec1e9643517965d3b4a71bc6ddd6';
 const root = path.resolve(process.argv[2] || '');
 if (!process.argv[2]) throw new Error('Usage: node scripts/vendor-ofm.mjs /path/to/upstream');
 if (execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim() !== pin) throw new Error(`Expected upstream ${pin}`);
@@ -70,8 +70,7 @@ for (const [file, patch, reason] of [
   ['packages/standalone/service.mjs', patchPortPersistence, 'Do not persist a transient fallback port as the configured standalonePort.'],
   ['packages/standalone/management.mjs', patchManagedSummary, 'Expose managedModels in the management summary so a second Magpie host publishes identical capability rows.'],
   ['packages/standalone/management.mjs', patchDisabledMiddlewareStatus, 'Report disabled native middleware as a status while preserving management authentication.'],
-  ['packages/standalone/service.mjs', patchChannelTestDispatch, 'Route text tests for public channel IDs through the account channel bridge.'],
-  ['src/core/runtime.js', patchChannelTestLookup, 'Resolve account channel tests by public ID and store results under the ID shown in the console.'],
+  ['packages/standalone/management.mjs', patchChannelTestCompatibility, 'Preserve public test response IDs and read measurements stored by earlier Magpie releases.'],
   ['src/catalog.js', patchFreeLaneCatalog, 'Admit free-lane rows on the gateway zero-price record instead of the id suffix; keep charged ids out until a zero-price refresh readmits them.'],
   ['src/core/runtime.js', patchFreeLaneRuntime, 'Carry the listing prices through refresh and persist the priced-at-zero/priced-above-zero id sets so admission survives a restart.'],
 ]) {

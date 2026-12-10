@@ -4,12 +4,12 @@ import crypto from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { applyQoderMiniMaxM4Patch, qoderMiniMaxM4Patched } from './qoder-minimax-m4-patch.mjs';
 
-export const CHANNEL_COMMIT = '5dbc301dfbb0fbee3606f14e5aa5532dceafa6c7';
+export const CHANNEL_COMMIT = '0c3cde021e0cec1e9643517965d3b4a71bc6ddd6';
 // Load the complete upstream channel bundle unchanged, including native login
 // defaults. Downloaded modules stay outside the public plugin distribution.
 export const CHANNEL_FILES = Object.freeze([
   { path: 'LICENSE', bytes: 82740, sha256: '7dcb184937bbb14e3311f383cf6a3adbe84b95f1a66323eb36d00f8e7b522cd1' },
-  { path: 'packages/standalone/channels/business.mjs', bytes: 2906645, sha256: '70ab6c3091d696ea278dee2cdc5bb3d7a8772499b0754dc7dd346daf844dcafa' },
+  { path: 'packages/standalone/channels/business.mjs', bytes: 2907067, sha256: '3ef7edb2485691238c6e7be0e19be890980841ccd365f352d30bea56c790d42a' },
   { path: 'packages/standalone/channels/contracts.mjs', bytes: 1991, sha256: '7513dfa5876a899803f7b28721ba3823ca6ea7a5e626b5f1efc3c39751cba26c' },
   { path: 'vendor/channel-pack/LICENSE', bytes: 1060, sha256: '0f62f49c7c75f82fe6d88eebfbdd1b647a89e42ab765ee470d0496af40ec0b25' },
   { path: 'vendor/channel-pack/NOTICE.md', bytes: 3447, sha256: '6fa67d4bbf58ee2693f59a166c8272468385083866ec5f2edc68fe1512659805' },

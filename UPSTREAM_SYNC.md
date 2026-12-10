@@ -4,6 +4,16 @@ Target repository: `mu-zi-lee/magpie-our-free-model`, branch `main`.
 Source: `Ebony-Vinyl/dsh-our-free-model`.
 The source snapshot, not this document, is authoritative: `vendor/ofm/UPSTREAM.json`.
 
+## 0.10.2 - 2026-12-10
+
+Synced the standalone runtime and account channel pack to upstream 3.0.2 at
+`0c3cde021e0cec1e9643517965d3b4a71bc6ddd6`. The upstream channel model test
+implementation handles public and scoped IDs and uses the model's declared
+effort menu. The console preserves public response IDs and displays measurements
+stored by earlier Magpie releases. The TRAE channel uses the updated upstream
+request code. The EAC gateway source files are byte-identical to the previous
+pin and EAC sign-in still requires the upstream S256 binding confirmation.
+
 ## 0.10.0 - 2026-12-10
 
 Synced from upstream `2.2.0` (`9e6121802ab5b87e379a07141e94e36482809147`) to

@@ -3,7 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
-export const EAC_COMMIT = '5dbc301dfbb0fbee3606f14e5aa5532dceafa6c7';
+export const EAC_COMMIT = '0c3cde021e0cec1e9643517965d3b4a71bc6ddd6';
 // Original standalone entry point and its dependencies, unchanged. The shared
 // gateway material stays in the user's private runtime cache, outside the package.
 export const EAC_FILES = Object.freeze([

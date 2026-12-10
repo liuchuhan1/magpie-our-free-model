@@ -24,30 +24,25 @@ export function patchPortPersistence(source) {
   return replaceExact(source, before, after, 'standalonePort persistence');
 }
 
-// Standalone exposes public channel IDs while the routing core keeps scoped rows.
-export function patchChannelTestDispatch(source) {
-  return replaceExact(source, '      publicModelRows: publicRows,', `      publicModelRows: publicRows,
-      testModel(id, effort, options) {
-        return core.testModel(id, effort, { ...options, accountChannel: channels.handles(id) })
-      },`, 'channel model test dispatch');
-}
-
-export function patchChannelTestLookup(source) {
-  source = replaceExact(source, 'async function testModel(id, effort = DEFAULT_LEVEL, { signal } = {})',
-    'async function testModel(id, effort = DEFAULT_LEVEL, { signal, accountChannel = false } = {})', 'model test options');
-  source = replaceExact(source, '    const entry = catalog.find(candidate => candidate.id === id)',
-    '    const entry = catalog.find(candidate => accountChannel ? candidate.accountModelId === id : candidate.id === id)',
-    'model test catalog lookup');
-  return replaceExact(source, 'return { model: entry.id, effort: selectedEffort, ok: true, ...measured, persisted }',
-    'return { model: id, effort: selectedEffort, ok: true, ...measured, persisted }', 'model test result identity');
-}
-
 export function patchDisabledMiddlewareStatus(source) {
   return replaceExact(source, '      return serveCandidateRpc(nativeCandidate, req, res, pathname.slice(`${PREFIX}/native/`.length))',
     `      if (!nativeCandidate && method === 'GET' && pathname === \`\${PREFIX}/native/status\`) {
         return json(res, 200, { packagesManager: { enabled: false, packages: [] } })
       }
       return serveCandidateRpc(nativeCandidate, req, res, pathname.slice(\`\${PREFIX}/native/\`.length))`, 'native status route');
+}
+
+// Keep public test responses and pre-3.0.2 samples readable in Magpie.
+export function patchChannelTestCompatibility(source) {
+  source = replaceExact(source,
+    '        const testModelId = state.modelTestIds?.get(entry)\n        const measured = modelAvailability(testModelId ?? entry.id, available, Boolean(entry.channel))',
+    `        const testModelId = state.modelTestIds?.get(entry)
+        const previous = available.manualResults?.[entry.id]
+        const current = available.manualResults?.[testModelId]
+        const usePrevious = previous && previous.stale !== true && (!current || current.stale === true || previous.at > current.at)
+        const measured = modelAvailability(usePrevious ? entry.id : testModelId ?? entry.id, available, Boolean(entry.channel))`, 'public channel availability');
+  return replaceExact(source, '        if (!controller.signal.aborted) json(res, 200, result)\n      } catch (error) {\n        if (!controller.signal.aborted) throw fail(error.status === 404',
+    '        if (!controller.signal.aborted) json(res, 200, { ...result, model: body.model })\n      } catch (error) {\n        if (!controller.signal.aborted) throw fail(error.status === 404', 'public model test response');
 }
 
 export function patchWorkbenchStatusUi(source) {

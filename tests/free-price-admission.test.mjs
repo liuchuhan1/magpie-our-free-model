@@ -57,11 +57,11 @@ test('a previously charged id stays out until a zero-price row readmits it', () 
 });
 
 test('persisted zero-price evidence keeps a suffix-less id after a restart', () => {
-  // The catalog store caches ids only; without `admitted` every suffix-less id
-  // would fall back to the name test and disappear while offline.
-  const rows = ['mimo-v2.6-flash-free', 'big-pickle'];
+  // The catalog store caches ids only; without `admitted` every unprivileged
+  // suffix-less id would fall back to the name test and disappear while offline.
+  const rows = ['mimo-v2.6-flash-free', 'custom-suffixless'];
   assert.deepEqual(ids(buildCatalog(rows)), ['mimo-v2.6-flash-free']);
-  assert.deepEqual(ids(buildCatalog(rows, new Set(), new Set(['big-pickle']))), rows);
+  assert.deepEqual(ids(buildCatalog(rows, new Set(), new Set(['custom-suffixless']))), rows);
 });
 
 test('a repeated id is listed once', () => {
@@ -98,5 +98,6 @@ test('a persisted empty catalog does not restore fallback models on restart', t 
 test('isFreeLane keeps the name test for rows that disclose no prices', () => {
   assert.equal(isFreeLane('mimo-v2.6-flash-free'), true);
   assert.equal(isFreeLane('space-bunny-free'), true);
-  assert.equal(isFreeLane('big-pickle'), false);
+  assert.equal(isFreeLane('big-pickle'), true);
+  assert.equal(isFreeLane('custom-suffixless'), false);
 });

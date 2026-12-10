@@ -2,18 +2,17 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { pathToFileURL } from 'node:url';
-import { applyWorkbuddyConversationPatch, workbuddyConversationPatched } from './workbuddy-conversation-patch.mjs';
-import { applyTraeUsagePatch, traeUsagePatched } from './trae-usage-patch.mjs';
+import { applyQoderMiniMaxM4Patch, qoderMiniMaxM4Patched } from './qoder-minimax-m4-patch.mjs';
 
-export const CHANNEL_COMMIT = '9e6121802ab5b87e379a07141e94e36482809147';
+export const CHANNEL_COMMIT = '5dbc301dfbb0fbee3606f14e5aa5532dceafa6c7';
 // Load the complete upstream channel bundle unchanged, including native login
 // defaults. Downloaded modules stay outside the public plugin distribution.
 export const CHANNEL_FILES = Object.freeze([
-  { path: 'LICENSE', bytes: 1068, sha256: '4d5f97c83545b2159926df06d3210a266d2b7f900e27f7b3e8e576caf753e828' },
-  { path: 'packages/standalone/channels/business.mjs', bytes: 2881152, sha256: '9793bea5c4ce51fb93fbba2dfe3691588ac050ed4727646c99d11977d2a8b457' },
-  { path: 'packages/standalone/channels/contracts.mjs', bytes: 1598, sha256: '999c203ac49b2d77a4dcff750476f3977615ef208ffc3d4d073caea39c72dd33' },
+  { path: 'LICENSE', bytes: 82740, sha256: '7dcb184937bbb14e3311f383cf6a3adbe84b95f1a66323eb36d00f8e7b522cd1' },
+  { path: 'packages/standalone/channels/business.mjs', bytes: 2906645, sha256: '70ab6c3091d696ea278dee2cdc5bb3d7a8772499b0754dc7dd346daf844dcafa' },
+  { path: 'packages/standalone/channels/contracts.mjs', bytes: 1991, sha256: '7513dfa5876a899803f7b28721ba3823ca6ea7a5e626b5f1efc3c39751cba26c' },
   { path: 'vendor/channel-pack/LICENSE', bytes: 1060, sha256: '0f62f49c7c75f82fe6d88eebfbdd1b647a89e42ab765ee470d0496af40ec0b25' },
-  { path: 'vendor/channel-pack/NOTICE.md', bytes: 3542, sha256: 'a6cad78e702a992511f24863350eef53bda78773c868d933f3dc44dbb5931ab9' },
+  { path: 'vendor/channel-pack/NOTICE.md', bytes: 3447, sha256: '6fa67d4bbf58ee2693f59a166c8272468385083866ec5f2edc68fe1512659805' },
   { path: 'vendor/channel-pack/qoder-auth-wasm.wasm', bytes: 298606, sha256: '6419471effa631519def7797d76d7ede38b9fcfa9a83c2148c8ef5d43355b43d' },
 ].map(Object.freeze));
 const PACKAGE = '{"private":true,"type":"module"}\n';
@@ -122,37 +121,34 @@ export async function installChannelSource(dataDir, dependencies = {}) {
 
 // The verified cache keeps `business.mjs` byte-for-byte pristine so the
 // download SHA-256 pin in CHANNEL_FILES still proves what was fetched from the
-// pinned upstream commit. When that bundle predates the WorkBuddy INTL
-// conversation-gate fix (upstream PR #377), the runtime loads a patched sibling
+// pinned upstream commit. When the upstream bundle omits MiniMax-M4 in the
+// Qoder Global/CN fallback catalogs, the runtime loads a patched sibling
 // written into the SAME directory, so the bundle's `import.meta.url`-relative
 // lookups (notably qoder-auth-wasm.wasm) resolve exactly as they do for the
-// pristine file. Once the pin moves past the merge, the bundle already carries
-// the fix and the pristine path is used unchanged — no coordinated revert here.
+// pristine file. Once upstream includes `mmodel_latest` in both tables, the
+// pristine path is used unchanged.
 //
 // A bundle whose anchors no longer match falls back to the pristine file rather
-// than throwing: one lane's optional repair must not take down the other twelve.
-// WorkBuddy then stays exactly as broken as before this patch. The warning goes
-// to stderr because the managed runner's stdout carries the JSON ready protocol;
-// `dependencies.logger` lets callers and tests capture it.
-const GATED_BASENAME = 'business.workbuddy-gated.mjs';
+// than throwing: one channel's optional catalog patch must not take down the
+// rest. The warning goes to stderr because the managed runner's stdout carries
+// the JSON ready protocol; `dependencies.logger` lets callers and tests capture it.
+const PATCHED_BASENAME = 'business.qoder-m4-patched.mjs';
 
-async function gatedBusinessPath(directory, logger) {
+async function patchedBusinessPath(directory, logger) {
   const channelsDir = path.join(directory, 'packages', 'standalone', 'channels');
   const pristine = path.join(channelsDir, 'business.mjs');
   const warn = message => (logger?.warn ? logger.warn(message) : process.stderr.write(`[magpie-our-free-model] ${message}\n`));
   let patched;
   try {
     const source = await fs.readFile(pristine, 'utf8');
-    if (workbuddyConversationPatched(source) && traeUsagePatched(source)) return pristine;
-    patched = applyWorkbuddyConversationPatch(source);
-    try { patched = applyTraeUsagePatch(patched); }
-    catch (error) { warn(`Trae 用量补丁未应用，保留其他渠道适配：${error?.message ?? error}`); }
+    if (qoderMiniMaxM4Patched(source)) return pristine;
+    patched = applyQoderMiniMaxM4Patch(source);
   } catch (error) {
-    warn(`WorkBuddy 会话头补丁未应用，渠道包按原样加载：${error?.message ?? error}`);
+    warn(`Qoder MiniMax-M4 补丁未应用，渠道包按原样加载：${error?.message ?? error}`);
     return pristine;
   }
   await regularParents(channelsDir, path.resolve(directory));
-  const target = path.join(channelsDir, GATED_BASENAME);
+  const target = path.join(channelsDir, PATCHED_BASENAME);
   const bytes = Buffer.from(patched, 'utf8');
   let current;
   try { current = await fs.readFile(target); } catch { current = undefined; }
@@ -161,7 +157,7 @@ async function gatedBusinessPath(directory, logger) {
     try { await fs.writeFile(stage, bytes, { flag: 'wx', mode: 0o600 }); await fs.rename(stage, target); }
     catch (error) {
       await fs.rm(stage, { force: true }).catch(() => {});
-      logger?.warn?.(`WorkBuddy 会话头补丁写入失败，渠道包按原样加载：${error?.message ?? error}`);
+      logger?.warn?.(`Qoder MiniMax-M4 补丁写入失败，渠道包按原样加载：${error?.message ?? error}`);
       return pristine;
     }
   }
@@ -173,7 +169,7 @@ export async function channelBusinessUrl(settings, dependencies = {}) {
   if (settings.autoInstallChannels === false) return undefined;
   try {
     const directory = await installChannelSource(settings.dataDir, dependencies);
-    return pathToFileURL(await gatedBusinessPath(directory, dependencies.logger)).href;
+    return pathToFileURL(await patchedBusinessPath(directory, dependencies.logger)).href;
   } catch (error) {
     throw new Error(trustedFailures.has(error) ? error.message : '原渠道包安装失败；请检查数据目录权限与网络，然后重启 Magpie。');
   }

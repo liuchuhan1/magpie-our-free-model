@@ -18,10 +18,10 @@ export async function createConsoleHandoff(service, port = 0) {
       const until = tickets.get(token);
       tickets.delete(token);
       if (!until || until < Date.now() || target.search) throw new Error('expired handoff');
-      const { forwardKey } = JSON.parse(fs.readFileSync(service.keyFile, 'utf8'));
+      const { managementKey, forwardKey } = JSON.parse(fs.readFileSync(service.keyFile, 'utf8'));
       const session = await fetch(`${service.url}/api/management/session`, { method: 'POST',
         headers: { 'content-type': 'application/json', origin: service.url },
-        body: JSON.stringify({ key: forwardKey }), redirect: 'error', signal: AbortSignal.timeout(5000) });
+        body: JSON.stringify({ key: managementKey || forwardKey }), redirect: 'error', signal: AbortSignal.timeout(5000) });
       const cookie = session.headers.get('set-cookie');
       await session.body?.cancel();
       if (!session.ok || !cookie) throw new Error('session exchange failed');

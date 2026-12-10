@@ -9,6 +9,32 @@ import { loadEacSource } from './eac-source.mjs';
 import { channelBusinessUrl } from './channel-source.mjs';
 import { createCloudflareConsole, remoteByDefault } from './cloudflare-console.mjs';
 
+function friendlyChannelId(name) {
+  if (!name) return '';
+  let clean = String(name).trim();
+  const idx = clean.indexOf(' · ');
+  if (idx >= 0) clean = clean.slice(0, idx).trim();
+  return clean.replace(/\s+/g, '-');
+}
+
+function resolveChannelAlias(provider, models, incomingId) {
+  if (provider !== 'qoder' && provider !== 'qodercn') return undefined;
+  const unavailable = new Set(models.map(row => row.id.toLowerCase()));
+  const aliases = new Map();
+  for (const row of models) {
+    const alias = friendlyChannelId(row.name);
+    const key = alias.toLowerCase();
+    if (!key || unavailable.has(key)) continue;
+    if (aliases.has(key)) {
+      aliases.delete(key);
+      unavailable.add(key);
+    } else {
+      aliases.set(key, row.id);
+    }
+  }
+  return aliases.get(String(incomingId).toLowerCase());
+}
+
 let service;
 let stopping;
 let stopped = false;
@@ -102,14 +128,15 @@ lines.on('line', async line => {
           service.channels.rpc({ method: 'model.list', payload: { provider } }),
           service.channels.rpc({ method: 'account.list', payload: { provider } }),
         ]);
-        value = models.ok === true && accounts.ok === true &&
-          accounts.value.accounts.some(account => account.enabled !== false) &&
-          models.value.models.some(row => row.id === id && !row.disabled && !row.dead);
+        const enabledModels = models.ok === true ? models.value.models.filter(row => !row.disabled && !row.dead) : [];
+        const hasAccount = accounts.ok === true && accounts.value.accounts.some(account => account.enabled !== false);
+        value = hasAccount && (enabledModels.some(row => row.id === id) || resolveChannelAlias(provider, enabledModels, id) !== undefined);
       } else value = service.runtime.publicModelRows().some(row => row.id === model);
     }
     else if (command.type === 'models') {
       const allowed = new Set(service.runtime.publicModelRows().map(row => row.id));
-      value = service.runtime.catalog.filter(row => allowed.has(row.id)).map(row => ({
+      const catalog = service.runtime.state?.().catalog ?? service.runtime.catalog;
+      value = catalog.filter(row => allowed.has(row.id)).map(row => ({
         id: row.id, name: row.name, vision: row.vision,
         context_window: row.contextWindow ?? row.context_window,
         max_tokens: row.maxOutput ?? row.max_tokens,

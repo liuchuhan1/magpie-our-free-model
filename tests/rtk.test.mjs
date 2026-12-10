@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compressRequest } from '../vendor/ofm/src/token-saver/rtk/index.js';
-import { DETECT_WINDOW } from '../vendor/ofm/src/token-saver/rtk/constants.js';
+import { compressRequest } from '../vendor/ofm/src/token-saver/compact/index.js';
+import { DETECT_WINDOW } from '../vendor/ofm/src/token-saver/compact/constants.js';
 
 const wires = {
   chat: text => ({ messages: [{ role: 'tool', tool_call_id: 'fixture', content: text }] }),

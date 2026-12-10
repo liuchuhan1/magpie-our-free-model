@@ -38,7 +38,7 @@ test('upstream runtime hashes match the declared snapshot and Google configurati
     if (patch) assert.equal(patch.originalSha256, file.sha256);
     assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), patch?.sha256 ?? file.sha256, file.path);
     assert.doesNotMatch(file.path, /(?:^|\/)(?:settings|channel-credentials|eac-user|service\.lock)\.json$/);
-    if (/\/web\/channels-[^/]+\.js$/.test(file.path)) {
+    if (/\/web\/_ofm-shared-client-[^/]+\.js$/.test(file.path)) {
       assert.match(bytes.toString('utf8'), /t\.setup\?\.message\?\?a\("eac\.noLane"\)/, file.path);
     }
   }
@@ -51,6 +51,8 @@ test('upstream runtime hashes match the declared snapshot and Google configurati
   assert.match(business, /var LOOMY_WECHAT_APP_ID = "";/);
   assert.doesNotMatch(business, /wx[0-9a-f]{16}/);
   assert.doesNotMatch(business, /OFM_LOOMY_WECHAT_APP_ID/);
+  const subscriptions = fs.readFileSync(path.join(dir, 'src/subscriptions.js'), 'utf8');
+  assert.doesNotMatch(subscriptions, /GOCSPX-|apps\.googleusercontent\.com/);
 });
 
 test('managed metadata preserves native effort ids and declared image/context capabilities', () => {

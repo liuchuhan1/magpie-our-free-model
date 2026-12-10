@@ -24,7 +24,7 @@ test('unchanged original bundle: native Gemini default login/credential save and
     service = await startStandalone({ dataDir, port: 0, refresh: false, channelBusiness,
       logger: { info() {}, warn() {}, error() {} } });
     gateway = await createRemoteConsole(service);
-    assert.equal(service.channels.providers.length, 13);
+    assert.equal(service.channels.providers.length, 10);
     const origin = 'https://native-fixture.trycloudflare.com'; gateway.setOrigin(origin);
     let cookie;
     const request = (pathname, value) => new Promise((resolve, reject) => {
@@ -66,7 +66,7 @@ test('unchanged original bundle: native Gemini default login/credential save and
     const poll = await request(qrPath.replace('/qr', '/poll')); assert.equal(poll.status, 200);
     assert.equal(JSON.parse(poll.body).status, 'done');
     await waitAccount('loomy', 'Fixture WeChat');
-    console.log('Original 13-provider bundle, native Gemini credential persistence and remote Loomy QR/poll passed with mocked vendor services.');
+    console.log('Original 10-provider bundle, native Gemini credential persistence and remote Loomy QR/poll passed with mocked vendor services.');
   });
 
 test('managed runner defaults to the verified original bundle and ignores malformed legacy OAuth/App ID files',

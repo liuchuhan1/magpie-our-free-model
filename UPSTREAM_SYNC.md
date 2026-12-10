@@ -4,6 +4,35 @@ Target repository: `mu-zi-lee/magpie-our-free-model`, branch `main`.
 Source: `Ebony-Vinyl/dsh-our-free-model`.
 The source snapshot, not this document, is authoritative: `vendor/ofm/UPSTREAM.json`.
 
+## 0.10.0 - 2026-12-10
+
+Synced from upstream `2.2.0` (`9e6121802ab5b87e379a07141e94e36482809147`) to
+upstream `3.0.1` (`5dbc301dfbb0fbee3606f14e5aa5532dceafa6c7`), and added
+Qoder (Global & China) MiniMax-M4 (`mmodel_latest`, limited-time free):
+
+- Updated pinned `CHANNEL_COMMIT` / `EAC_COMMIT` and vendored runtime snapshot
+  to `5dbc301dfbb0fbee3606f14e5aa5532dceafa6c7`, including upstream channel
+  changes (10 built-in channels: LobsterAI, Qoder, Qoder CN, TRAE, Cline,
+  Loomy, Raccoon, MiniMax Code, ZCode, Gemini; CodeArts/CodeBuddy/WorkBuddy
+  removed upstream), live Qoder `/algo/api/v2/model/list` catalog refresh +
+  friendly aliases, channel-level enable/disable switch, Trae cache-read token
+  accounting, embedded error classification, recovery size estimates, and
+  completed tool-block streaming.
+- Removed obsolete selective 2.2.0 backport scripts (`ofm-recovery-estimate-patch.mjs`,
+  `ofm-embedded-error-patch.mjs`, `ofm-tool-block-patch.mjs`,
+  `workbuddy-conversation-patch.mjs`, `trae-usage-patch.mjs`) that are now
+  merged or retired upstream; kept `ofm-free-price-patch.mjs`, `ofm-managed-host-patch.mjs`,
+  `ofm-channel-source-patch.mjs`, `ofm-eac-setup-patch.mjs`, and `ofm-google-config-patch.mjs`.
+- Added `src/qoder-minimax-m4-patch.mjs` (applied to both the runtime-downloaded
+  pristine channel bundle via a sibling file and the vendored fallback bundle)
+  so both `qoder` and `qodercn` expose `MiniMax-M4` (`mmodel_latest`, 1M context,
+  image input, `low`/`medium`/`high`/`xhigh`/`max` reasoning efforts, default
+  `xhigh`, `isFree: true`, `priceFactor: 0`, `originalPriceFactor: 0.2`).
+- Updated `src/managed-runner.mjs` (`models` reads `service.runtime.state().catalog`
+  and `admit` resolves Qoder friendly aliases alongside raw model IDs),
+  `src/managed-console.mjs` (uses `managementKey` when available), and
+  `src/eac-source.mjs` (validates file size against declared `file.bytes`).
+
 ## 0.9.1 - 2026-10-14
 
 Reviewed changes from `e9c4b70d913116284692d7b206a63f39ad6fe8cc`

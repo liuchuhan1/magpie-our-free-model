@@ -13,9 +13,9 @@
 // later refresh prices it at zero, so a catalog that stops disclosing prices
 // cannot re-admit something that was charged.
 //
-// The catalog store persists ids, not prices, so the zero-price evidence is
-// persisted alongside them: without it a restart would drop every admitted id
-// whose name carries no `-free` suffix.
+// The catalog store persists ids/capability rows, not prices, so the zero-price
+// evidence is persisted alongside them: without it a restart would drop every
+// admitted id whose name carries no `-free` suffix.
 
 const CRLF = /\r\n/g;
 
@@ -72,7 +72,9 @@ export function buildCatalog(ids) {
   const seen = new Set()
   const entries = []
   for (const raw of ids) {
-    const id = String(raw ?? '').trim()
+    // A listing row carries the upstream's own numbers; a bare id does not.
+    const row = raw !== null && typeof raw === 'object' && !Array.isArray(raw) ? raw : null
+    const id = String((row === null ? raw : row.id) ?? '').trim()
     if (id === '' || !isFreeLane(id)) continue
     const base = baseModelId(id)
     if (seen.has(base)) continue
@@ -100,8 +102,9 @@ export function buildCatalog(rows, charged = new Set(), admitted = new Set()) {
   const seen = new Set()
   const entries = []
   for (const raw of rows) {
-    const row = typeof raw === 'string' ? { id: raw } : raw
-    const id = String(row?.id ?? '').trim()
+    // A listing row carries the upstream's own numbers; a bare id does not.
+    const row = raw !== null && typeof raw === 'object' && !Array.isArray(raw) ? raw : null
+    const id = String((row === null ? raw : row.id) ?? '').trim()
     if (id === '') continue
     const base = baseModelId(id)
     const verdict = costVerdict(row?.cost)
@@ -111,18 +114,47 @@ export function buildCatalog(rows, charged = new Set(), admitted = new Set()) {
     if (seen.has(base)) continue
     seen.add(base)`;
 
-const PARSE_LISTING_BLOCK = `/** Parse the gateway's \`{"data":[{"id":…}]}\` listing. */
-export function parseListing(payload) {
+const FREE_LISTING_OLD = `export function freeListingRows(rows) {
+  const seen = new Set()
+  const kept = []
+  for (const raw of Array.isArray(rows) ? rows : []) {
+    const row = raw !== null && typeof raw === 'object' && !Array.isArray(raw) ? raw : null
+    const id = String((row === null ? raw : row.id) ?? '').trim()
+    if (id === '' || !isFreeLane(id)) continue
+    const base = baseModelId(id)
+    if (seen.has(base)) continue
+    seen.add(base)`;
+
+const FREE_LISTING_NEW = `export function freeListingRows(rows, charged = new Set(), admitted = new Set()) {
+  const list = Array.isArray(rows) ? rows : []
+  const listedAsPaid = new Set(list.filter(row => costVerdict(row?.cost) === 'paid').map(row => baseModelId(row.id)))
+  const seen = new Set()
+  const kept = []
+  for (const raw of list) {
+    const row = raw !== null && typeof raw === 'object' && !Array.isArray(raw) ? raw : null
+    const id = String((row === null ? raw : row.id) ?? '').trim()
+    if (id === '') continue
+    const base = baseModelId(id)
+    const verdict = costVerdict(row?.cost)
+    if (listedAsPaid.has(base)) continue
+    if (verdict !== 'zero' && charged.has(base)) continue
+    if (verdict === 'unknown' && !isFreeLane(id) && !admitted.has(base)) continue
+    if (seen.has(base)) continue
+    seen.add(base)`;
+
+const PARSE_LISTING_BLOCK = `export function parseListing(payload, { idsOnly = false } = {}) {
   const rows = Array.isArray(payload?.data) ? payload.data : Array.isArray(payload?.models) ? payload.models : Array.isArray(payload) ? payload : []
-  return rows.map(row => (typeof row === 'string' ? row : row?.id)).filter(id => typeof id === 'string' && id !== '')
+  const kept = rows.filter(row => typeof row === 'string' ? row !== '' : typeof row?.id === 'string' && row.id !== '')
+  return idsOnly ? kept.map(row => (typeof row === 'string' ? row : row.id)) : kept
 }`;
 
 const PARSE_ROWS = `
 /**
  * Parse the same listing while keeping each row's prices.
  *
- * \`parseListing\` throws the price away, which is what made admission a name
- * test; the refresh path uses this instead and hands the rows to buildCatalog.
+ * \`parseListing\` returns null-unsafe raw items without validating a null payload;
+ * the refresh path uses this to distinguish an explicit empty listing from a
+ * failed/malformed payload and hands the rows to buildCatalog.
  */
 export function parseListingRows(payload) {
   const rows = Array.isArray(payload?.data) ? payload.data : Array.isArray(payload?.models) ? payload.models : Array.isArray(payload) ? payload : null
@@ -133,14 +165,14 @@ export function parseListingRows(payload) {
   return rows.length > 0 && parsed.length === 0 ? null : parsed
 }`;
 
-const IMPORT_OLD = "import { buildCatalog, buildEacCatalog, buildKiloCatalog, isEacEntry, isKiloEntry, parseListing, reviveKiloCatalog } from '../catalog.js'";
-const IMPORT_NEW = "import { buildCatalog, buildEacCatalog, buildKiloCatalog, costVerdict, isEacEntry, isKiloEntry, parseListing, parseListingRows, reviveKiloCatalog } from '../catalog.js'";
+const IMPORT_OLD = "import { buildCatalog, buildEacCatalog, buildKiloCatalog, catalogFamilyKeys, freeListingRows, isEacEntry, isKiloEntry, parseListing, reviveKiloCatalog } from '../catalog.js'";
+const IMPORT_NEW = "import { buildCatalog, buildEacCatalog, buildKiloCatalog, catalogFamilyKeys, costVerdict, freeListingRows, isEacEntry, isKiloEntry, parseListing, parseListingRows, reviveKiloCatalog } from '../catalog.js'";
 
-const UPSTREAM_IMPORT_OLD = "import { mintRequestId, sessionForConversation } from '../upstream.js'";
-const UPSTREAM_IMPORT_NEW = "import { baseModelId, mintRequestId, sessionForConversation } from '../upstream.js'";
+const UPSTREAM_IMPORT_OLD = "import { sessionForConversation } from '../upstream.js'";
+const UPSTREAM_IMPORT_NEW = "import { baseModelId, sessionForConversation } from '../upstream.js'";
 
 const CATALOG_INIT_OLD = `  let catalog = materializeCatalog(catalogStore.get().entries ?? [])
-  let sealedCatalog =`;
+  // Keep directory capability rows across restarts, while accepting the bare`;
 const CATALOG_INIT_NEW = `  /** Ids a refresh priced above zero; kept out until a refresh prices them at zero. */
   const chargedIds = new Set(Array.isArray(catalogStore.get().chargedIds) ? catalogStore.get().chargedIds : [])
   /** Ids a refresh priced at zero. Only ids are cached between runs, not prices,
@@ -148,30 +180,49 @@ const CATALOG_INIT_NEW = `  /** Ids a refresh priced above zero; kept out until 
    *  unreachable. */
   const zeroIds = new Set(Array.isArray(catalogStore.get().zeroIds) ? catalogStore.get().zeroIds : [])
   let catalog = materializeCatalog(catalogStore.get(), chargedIds, zeroIds)
-  let sealedCatalog =`;
+  // Keep directory capability rows across restarts, while accepting the bare`;
 
-const REFRESH_OLD = `    let ids = []
-    try {
-      ids = parseListing(await fetchListing())
-    } catch (error) {
-      if (!disposed) logger.warn?.(\`our-free-model: model listing refresh failed (\${error?.message ?? error}); keeping the cached catalog\`)
-    }
-    if (disposed) return catalog
-    if (ids.length > 0) {
-      freeCatalog = buildCatalog(ids)
-      catalogStore.update({ at: Date.now(), entries: freeCatalog.map(entry => entry.id) })
-      catalogStore.flush()
-      settings.update({ catalogSyncedAt: Date.now() })
+const REFRESH_OLD = `    if (throttleListing === true && !force && Date.now() - lastListingAt < LISTING_MIN_INTERVAL_MS && freeCatalog.length > 0) {
+      sources.free = { ok: true, count: freeCatalog.length, skipped: 'recent' }
     } else {
+      try {
+        const listing = parseListing(await fetchListing())
+        if (listing.length > 0) rows = freeListingRows(listing)
+        lastListingAt = Date.now()
+      } catch (error) {
+        if (!disposed) logger.warn?.(\`our-free-model: model listing refresh failed (\${error?.message ?? error}); keeping the cached catalog\`)
+      }
+    }
+    if (disposed) return { catalog, sources }
+    if (rows !== null) {
+      // Use the same bounded rows for the live view and the persisted cache.
+      // A throttled refresh keeps the existing in-memory view and sync time.
+      freeCatalog = buildCatalog(rows)
+      const at = Date.now()
+      catalogStore.update({ at, entries: rows })
+      catalogStore.flush()
+      settings.update({ catalogSyncedAt: at })
+    } else if (sources.free === undefined) {
       freeCatalog = materializeCatalog(catalogStore.get().entries ?? [])
     }`;
-const REFRESH_NEW = `    let rows = null
-    try {
-      rows = parseListingRows(await fetchListing())
-    } catch (error) {
-      if (!disposed) logger.warn?.(\`our-free-model: model listing refresh failed (\${error?.message ?? error}); keeping the cached catalog\`)
+
+const REFRESH_NEW = `    let rawListing = null
+    if (throttleListing === true && !force && Date.now() - lastListingAt < LISTING_MIN_INTERVAL_MS && freeCatalog.length > 0) {
+      sources.free = { ok: true, count: freeCatalog.length, skipped: 'recent' }
+    } else {
+      try {
+        const payload = await fetchListing()
+        rows = parseListingRows(payload)
+        if (rows !== null) {
+          const listing = parseListing(payload)
+          rawListing = rows.map((parsed, i) => (typeof listing[i] === 'object' && listing[i] !== null ? listing[i] : parsed))
+        }
+        lastListingAt = Date.now()
+      } catch (error) {
+        if (!disposed) logger.warn?.(\`our-free-model: model listing refresh failed (\${error?.message ?? error}); keeping the cached catalog\`)
+      }
     }
-    if (disposed) return catalog
+    if (disposed) return { catalog, sources }
     if (rows !== null) {
       const paidThisRefresh = new Set()
       for (const row of rows) {
@@ -181,11 +232,13 @@ const REFRESH_NEW = `    let rows = null
         else if (verdict === 'zero') { chargedIds.delete(base); zeroIds.add(base) }
       }
       for (const id of paidThisRefresh) { chargedIds.add(id); zeroIds.delete(id) }
-      freeCatalog = buildCatalog(rows, chargedIds, zeroIds)
-      catalogStore.update({ at: Date.now(), entries: freeCatalog.map(entry => entry.id), chargedIds: [...chargedIds], zeroIds: [...zeroIds] })
+      freeCatalog = buildCatalog(rawListing, chargedIds, zeroIds)
+      const storedRows = freeListingRows(rawListing, chargedIds, zeroIds)
+      const at = Date.now()
+      catalogStore.update({ at, entries: storedRows, chargedIds: [...chargedIds], zeroIds: [...zeroIds] })
       catalogStore.flush()
-      settings.update({ catalogSyncedAt: Date.now() })
-    } else {
+      settings.update({ catalogSyncedAt: at })
+    } else if (sources.free === undefined) {
       freeCatalog = materializeCatalog(catalogStore.get(), chargedIds, zeroIds)
     }`;
 
@@ -204,6 +257,7 @@ export function patchFreeLaneCatalog(source) {
   return transform(source, [
     [FREE_LANE_BLOCK, FREE_LANE_BLOCK + '\n' + PRICE_HELPERS],
     [BUILD_HEAD_OLD, BUILD_HEAD_NEW],
+    [FREE_LISTING_OLD, FREE_LISTING_NEW],
     [PARSE_LISTING_BLOCK, PARSE_LISTING_BLOCK + '\n' + PARSE_ROWS],
   ]);
 }

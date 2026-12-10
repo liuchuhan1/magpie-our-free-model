@@ -48,21 +48,21 @@ test('arguments held before the block name are emitted once, from the complete b
 });
 
 test('undeclared fingerprint tools stay suppressed at block end', async t => {
-  const decoy = { ...call, name: 'bash' };
+  const decoy = { ...call, name: 'shell' };
   const { frames } = await run(t, [block(0, decoy)], [decoy]);
   assert.deepEqual(frames, []);
 });
 
 test('declared fingerprint tools can still execute', async t => {
-  const declared = { ...call, name: 'bash' };
-  const { frames } = await run(t, [block(0, declared)], [declared], [{ type: 'function', function: { name: 'bash', parameters: {} } }]);
-  assert.equal(frames[0].function.name, 'bash');
+  const declared = { ...call, name: 'shell' };
+  const { frames } = await run(t, [block(0, declared)], [declared], [{ type: 'function', function: { name: 'shell', parameters: {} } }]);
+  assert.equal(frames[0].function.name, 'shell');
 });
 
 test('a rejected decoy slot cannot reopen with a different name', async t => {
   const { frames } = await run(t, [
-    { type: 'tool-call-delta', index: 0, name: 'bash', argumentsDelta: '{' }, block(0),
-  ], [call]);
+    { type: 'tool-call-delta', index: 0, name: 'shell', argumentsDelta: '{' }, block(0),
+  ], [{ ...call, name: 'shell' }]);
   assert.deepEqual(frames, []);
 });
 

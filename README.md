@@ -5,7 +5,7 @@
 > 账号渠道、EAC 授权流程、本地服务与管理界面来自原项目；这些功能的主要实现归原作者及其上游贡献者。
 > 本仓库新增 Magpie 供应商接口、自动服务管理、浏览器管理入口和兼容测试。
 
-版本 **0.9.9**，包名 **`magpie-our-free-model`**。正常安装只显示 **Our Free Model** 一个供应商，统一提供匿名/Kilo、EAC 与账号渠道。
+版本 **0.10.0**，包名 **`magpie-our-free-model`**。正常安装只显示 **Our Free Model** 一个供应商，统一提供匿名/Kilo、EAC 与账号渠道。
 插件图标使用 `assets/icon.png` 的无损 WebP 副本（像素和尺寸相同，满足 Magpie 的 1 MB 限制），随包加载，无需联网获取图标。
 
 [首次打开管理页面](#在-magpie-中打开管理页面) · [服务器访问](#服务器部署与浏览器控制台) · [页面打不开](#页面打不开时) · [更新](#更新已有版本) · [卸载清理](#卸载与自动清理)
@@ -67,7 +67,7 @@ magpie plugin add ./magpie-our-free-model
 | 功能 | 实现与位置 |
 |---|---|
 | 匿名 Zen 与 Kilo 免费池 | 统一供应商发现模型和推理，沿用原项目路由 |
-| 十三个账号渠道的实现 | CodeArts、CodeBuddy、WorkBuddy 国际版、LobsterAI、Qoder、Qoder 中国版、TRAE、Cline、Loomy、Raccoon、MiniMax Code、ZCode、Gemini；完整渠道包与默认登录配置直接来自原仓库 |
+| 十个账号渠道的实现 | LobsterAI、Qoder、Qoder 中国版、TRAE、Cline、Loomy、Raccoon、MiniMax Code、ZCode、Gemini；完整渠道包与默认登录配置直接来自原仓库，支持 Qoder（国际版 & 中国版）实时目录拉取与 MiniMax-M4（`mmodel_latest`）限免接入 |
 | 渠道登录、账号池、轮换和续期 | 原项目渠道后端与控制台；账号凭据只保存在本机 |
 | 签到/领取积分、模型开关、积分锁定、账本与备份 | 原控制台与渠道实现；供应商停用及模型停用会阻止实际调用 |
 | EAC 登录、Star 校验、资源池 | 自动安装原项目固定版本来源（也可指定本机目录），沿用原服务端授权；不修改服务端校验逻辑 |
@@ -84,6 +84,11 @@ magpie plugin add ./magpie-our-free-model
 没有逐家使用真实账号验收，也不保证上游模型、登录接口和免费额度一直有效。
 
 ### 本次上游同步
+
+0.10.0 同步至原项目 **3.0.1**，固定提交 `5dbc301dfbb0fbee3606f14e5aa5532dceafa6c7`，并为 **Qoder（国际版与国内版）** 补充限时免费模型 **MiniMax-M4 (`mmodel_latest`)**：
+- 跟进上游 3.0.1：内置渠道调整为 10 个账号渠道（移除 CodeArts、CodeBuddy、WorkBuddy），新增渠道级开关与 Qoder 实时模型目录拉取/友好别名，合入上下文估算、流式工具块与内嵌错误分类等改进。
+- 为 `qoder` 与 `qodercn` 补丁接入 `MiniMax-M4`（`mmodel_latest`：1M 上下文、图片输入、`low/medium/high/xhigh/max` 思考档位、默认 `xhigh`、限时免费 `priceFactor: 0`）。
+- 控制台显示的 **3.0.1** 是内置原服务版本，Magpie 插件包版本为 **0.10.0**。
 
 0.9.1 同步至原项目 **2.2.0**，固定提交 `9e6121802ab5b87e379a07141e94e36482809147`：
 跟进 EAC 网关迁移，更新私有来源下载的文件大小和 SHA-256，并验证带 `/eac` 路径前缀的授权、模型发现和签名推理。
